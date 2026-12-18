@@ -9,10 +9,11 @@ Deterministic CLI that audits a repository and recommends how to make it agentic
 | Run from src | `npm run dev -- <path>`           |
 | Test         | `npm test`                        |
 | Typecheck    | `npm run check:types`             |
+| Lint         | `npm run check:lint` / `fix:lint` |
 | Format       | `npm run format` / `check:format` |
 | Build        | `npm run build`                   |
 
-Run `check:types`, `test` and `check:format` before finishing any change.
+Run `check:lint`, `check:types`, `test` and `check:format` before finishing any change. Never silence a lint rule without a `-- reason`; see SECURITY.md before touching regexes or file access.
 
 ## Architecture
 

@@ -13,10 +13,12 @@
     "dev": "node src/cli.ts",
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "check:types": "tsc",
+    "check:lint": "eslint .",
     "check:format": "prettier --check .",
+    "fix:lint": "eslint . --fix",
     "format": "prettier --write .",
     "test": "node --test \"test/**/*.test.ts\"",
-    "prepublishOnly": "npm run check:types && npm test && npm run build"
+    "prepublishOnly": "npm run check:lint && npm run check:types && npm test && npm run build"
   },
   "repository": {
     "type": "git",
@@ -30,8 +32,13 @@
   },
   "license": "UNLICENSED",
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^20.19.43",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-security": "^4.2.1",
     "prettier": "^3.10.3",
-    "typescript": "~6.0"
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.76.0"
   }
 }

@@ -19,6 +19,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check:format
+      - run: npm run check:lint
       - run: npm run check:types
       - run: npm test
       - run: npm run build
