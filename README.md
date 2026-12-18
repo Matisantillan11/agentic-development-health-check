@@ -4,7 +4,37 @@ Deterministic, zero-dependency CLI that audits a project's health and recommends
 
 ## Install
 
-The package is published to GitHub Packages, which requires authentication even to install. One-time setup:
+### From GitHub (no token needed)
+
+Requires Node >= 20.10 and git. No token or registry account is needed, but the repository must be public.
+
+Install the command once (npm clones the repository and builds it, so the first install takes a few seconds):
+
+```bash
+npm install -g github:Matisantillan11/agentic-development-health-check#v0.1.1
+```
+
+Then run it from any folder (see [Usage](#usage)):
+
+```bash
+agentic-development-health-check
+```
+
+To update, reinstall with the new release tag (see [Releases](https://github.com/Matisantillan11/agentic-development-health-check/releases)):
+
+```bash
+npm install -g github:Matisantillan11/agentic-development-health-check#vX.Y.Z
+```
+
+To uninstall, use the package name (not the GitHub URL):
+
+```bash
+npm uninstall -g @matisantillan11/agentic-development-health-check
+```
+
+### From GitHub Packages
+
+GitHub Packages requires authentication even to install. One-time setup:
 
 1. Create a GitHub personal access token (classic) with the `read:packages` scope.
 2. Add the registry and token to `~/.npmrc`:
@@ -29,9 +59,8 @@ agentic-development-health-check [path]            # audit a project (defaults t
 agentic-development-health-check [path] --build    # also run each unit's build to measure build time and bundle size
 agentic-development-health-check [path] --json     # machine-readable report
 agentic-development-health-check --version
+agentic-development-health-check --help
 ```
-
-Requires Node >= 20.10.
 
 ## How it reads a repository
 
