@@ -4,14 +4,14 @@ Deterministic, zero-dependency CLI that audits a project's health and recommends
 
 ## Install
 
-### From GitHub (no token needed)
+### From GitHub Releases (no token needed)
 
-Requires Node >= 20.10 and git. No token or registry account is needed, but the repository must be public.
+Requires Node >= 20.10. Each release ships a prebuilt package, so nothing is compiled on your machine and no token or registry account is needed (the repository must be public).
 
-Install the command once (npm clones the repository and builds it, so the first install takes a few seconds):
+Install the command once:
 
 ```bash
-npm install -g github:Matisantillan11/agentic-development-health-check#v0.1.1
+npm install -g https://github.com/Matisantillan11/agentic-development-health-check/releases/latest/download/agentic-development-health-check.tgz
 ```
 
 Then run it from any folder (see [Usage](#usage)):
@@ -20,13 +20,13 @@ Then run it from any folder (see [Usage](#usage)):
 agentic-development-health-check
 ```
 
-To update, reinstall with the new release tag (see [Releases](https://github.com/Matisantillan11/agentic-development-health-check/releases)):
+To update, run the same install command again: `latest` always points to the newest release. To pin a version, use its tag (see [Releases](https://github.com/Matisantillan11/agentic-development-health-check/releases)):
 
 ```bash
-npm install -g github:Matisantillan11/agentic-development-health-check#vX.Y.Z
+npm install -g https://github.com/Matisantillan11/agentic-development-health-check/releases/download/vX.Y.Z/agentic-development-health-check.tgz
 ```
 
-To uninstall, use the package name (not the GitHub URL):
+To uninstall, use the package name (not the URL):
 
 ```bash
 npm uninstall -g @matisantillan11/agentic-development-health-check

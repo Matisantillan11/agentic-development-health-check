@@ -1,13 +1,15 @@
 name: Publish
 
-# Publishes to GitHub Packages when a GitHub release is published.
-# The release tag must match package.json "version" (e.g. v0.2.0 for 0.2.0).
+# Runs when a GitHub release is published. The release tag must match package.json "version" (e.g. v0.2.0 for 0.2.0).
+# 1. Publishes to GitHub Packages (needs a read:packages token to install).
+# 2. Attaches the prebuilt package to the release as agentic-development-health-check.tgz, installable without a token:
+#    npm install -g https://github.com/<owner>/<repo>/releases/latest/download/agentic-development-health-check.tgz
 on:
   release:
     types: [published]
 
 permissions:
-  contents: read
+  contents: write # upload the release asset
   packages: write
 
 jobs:
@@ -24,7 +26,13 @@ jobs:
       - run: npm ci
       - name: Check tag matches package version
         run: test "${GITHUB_REF_NAME#v}" = "$(node -p 'require("./package.json").version')"
-      # prepublishOnly runs typecheck, tests and build.
+      # prepublishOnly runs lint, typecheck, tests and build, so the asset below is only built from a checked commit.
       - run: npm publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Attach prebuilt package to the release
+        run: |
+          mv "$(npm pack --silent)" agentic-development-health-check.tgz
+          gh release upload "$GITHUB_REF_NAME" agentic-development-health-check.tgz --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
