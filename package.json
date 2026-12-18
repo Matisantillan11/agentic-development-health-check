@@ -1,0 +1,37 @@
+{
+  "name": "@matisantillan11/agentic-development-health-check",
+  "version": "0.1.0",
+  "description": "Deterministic project health audit focused on making codebases agentic-development first.",
+  "type": "module",
+  "bin": {
+    "agentic-development-health-check": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "node src/cli.ts",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "check:types": "tsc",
+    "check:format": "prettier --check .",
+    "format": "prettier --write .",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "prepublishOnly": "npm run check:types && npm test && npm run build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/matisantillan11/agentic-development-health-check.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "engines": {
+    "node": ">=20.10"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0"
+  }
+}
