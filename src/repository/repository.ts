@@ -52,6 +52,8 @@ const IGNORED_DIRS = new Set([
   ".pytest_cache",
   ".tox",
   "htmlcov",
+  "bin",
+  "obj",
 ]);
 
 const CI_FILE =

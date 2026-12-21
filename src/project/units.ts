@@ -1,7 +1,7 @@
 import { ecosystemForManifest } from "../ecosystems/index.ts";
 import type { Ecosystem, Frameworks, Manifest, Tooling } from "../ecosystems/types.ts";
 import type { Repository } from "../repository/repository.ts";
-import { basename, compareNames, dirname } from "../repository/paths.ts";
+import { basename, compareNames, dirname, isInside, join } from "../repository/paths.ts";
 import { detectLoops, type Loops } from "./loops.ts";
 
 /** A directory holding a manifest of one ecosystem. One directory can host several units. */
@@ -20,7 +20,16 @@ export interface Unit extends Manifest, Frameworks {
 }
 
 // Directories whose manifests are test data or samples, never the product.
-const IGNORED_SEGMENTS = new Set(["fixtures", "__fixtures__", "testdata", "test-fixtures", "examples", "example"]);
+// wwwroot is a static web root: manifests there are vendored client libraries.
+const IGNORED_SEGMENTS = new Set([
+  "fixtures",
+  "__fixtures__",
+  "testdata",
+  "test-fixtures",
+  "examples",
+  "example",
+  "wwwroot",
+]);
 
 const PACKAGE_MANAGERS: Record<string, string> = {
   "pnpm-lock.yaml": "pnpm",
@@ -51,7 +60,22 @@ function findManifests(repo: Repository): { dir: string; ecosystem: Ecosystem }[
     const ecosystem = ecosystemForManifest(basename(file));
     if (ecosystem) found.set(`${dir}\0${ecosystem.id}`, { dir, ecosystem });
   }
-  return [...found.values()].sort((a, b) => compareNames(a.dir, b.dir) || compareNames(a.ecosystem.id, b.ecosystem.id));
+  const all = [...found.values()];
+  const insideOther = (m: { dir: string; ecosystem: Ecosystem }, sameEcosystem: boolean) =>
+    all.some(
+      (o) => o !== m && (o.ecosystem === m.ecosystem) === sameEcosystem && (o.dir === m.dir || isInside(o.dir, m.dir)),
+    );
+  return all
+    .filter((m) => !(m.ecosystem.nestsUnits && insideOther(m, true)))
+    .filter((m) => !(isAssetManifest(repo, m) && insideOther(m, false)))
+    .sort((a, b) => compareNames(a.dir, b.dir) || compareNames(a.ecosystem.id, b.ecosystem.id));
+}
+
+/** A package.json with dependencies but no scripts only pulls client libraries for its host project (ABP, Django, Rails). */
+function isAssetManifest(repo: Repository, { dir, ecosystem }: { dir: string; ecosystem: Ecosystem }): boolean {
+  if (ecosystem.id !== "node") return false;
+  const pkg = repo.readJson(join(dir, "package.json")) as { scripts?: object; dependencies?: object } | null;
+  return Boolean(pkg?.dependencies) && !Object.keys(pkg?.scripts ?? {}).length;
 }
 
 function createUnit(repo: Repository, dir: string, ecosystem: Ecosystem): Unit {

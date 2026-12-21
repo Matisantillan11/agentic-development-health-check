@@ -111,7 +111,7 @@ const strictTypes: Check = ({ supportedUnits }) =>
     },
     {
       weight: 1,
-      fix: 'Turn on strict mode (tsconfig "strict": true, mypy strict = true, pyright strict) so type errors block instead of slipping through.',
+      fix: 'Turn on strict mode (tsconfig "strict": true, mypy strict = true, pyright strict, C# <Nullable>enable</Nullable>) so type errors block instead of slipping through.',
     },
   );
 

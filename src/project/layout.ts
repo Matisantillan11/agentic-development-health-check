@@ -2,7 +2,8 @@ import type { Repository } from "../repository/repository.ts";
 import type { Unit } from "./units.ts";
 
 export interface Layout {
-  kind: "monorepo" | "multi-project" | "single";
+  /** unknown: no recognised manifest, so nothing is guessed. */
+  kind: "monorepo" | "multi-project" | "single" | "unknown";
   /** Workspace tools found (pnpm workspaces, Turborepo, ...). */
   tools: string[];
   /** Number of code units (orchestrators excluded). */
@@ -27,10 +28,10 @@ function workspaceTools(repo: Repository): string[] {
   return tools;
 }
 
-/** Monorepo when a workspace tool exists, multi-project with 2+ code units without one, otherwise single. */
+/** Unknown without units, monorepo when a workspace tool exists, multi-project with 2+ code units without one, otherwise single. */
 export function detectLayout(repo: Repository, units: readonly Unit[]): Layout {
   const tools = workspaceTools(repo);
   const code = units.filter((u) => !u.orchestrator).length;
-  const kind = tools.length ? "monorepo" : code > 1 ? "multi-project" : "single";
+  const kind = !units.length ? "unknown" : tools.length ? "monorepo" : code > 1 ? "multi-project" : "single";
   return { kind, tools, units: code };
 }

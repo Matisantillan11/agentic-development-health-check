@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { qualityStep } from "../src/checks/quality.ts";
 import { agenticStep } from "../src/checks/agentic.ts";
+import { stackStep } from "../src/checks/stack.ts";
 import { createProjectContext } from "../src/project/context.ts";
 import { tomlArray, tomlSections } from "../src/repository/toml.ts";
-import { contextOf, find, fixture, git, multiProject, runStep, unitAt, unitRow } from "./fixture.ts";
+import { contextOf, DOC, find, fixture, git, multiProject, runStep, unitAt, unitRow } from "./fixture.ts";
 
 test("tomlArray keeps extras inside quoted specs", () => {
   assert.deepEqual(tomlArray('dependencies = [\n "uvicorn[standard]>=0.30", "fastapi"\n]\n', "dependencies"), [
@@ -113,4 +114,70 @@ test("nested repositories and gitignored paths are not part of the project", () 
     ["."],
   );
   assert.equal(ctx.layout.kind, "single");
+});
+
+const WEB_CSPROJ = `<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.AspNetCore.Mvc" Version="10.2.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.0" />
+  </ItemGroup>
+</Project>`;
+
+const TEST_CSPROJ = `<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="xunit" Version="2.9.0" />
+    <PackageReference Include="coverlet.collector" Version="6.0.0" />
+  </ItemGroup>
+</Project>`;
+
+test(".NET solution is one unit that owns its projects, nested solutions and client-asset manifests", () => {
+  const ctx = contextOf({
+    "App.sln": "Microsoft Visual Studio Solution File",
+    "src/App.Web/App.Web.csproj": WEB_CSPROJ,
+    "src/App.Web/package.json": { dependencies: { "@abp/aspnetcore.mvc.ui.theme.leptonxlite": "~5.2.0" } },
+    "src/App.Web/wwwroot/libs/plugin/package.json": { dependencies: { jquery: "3" } },
+    "modules/Billing/Billing.sln": "Microsoft Visual Studio Solution File",
+    "modules/Billing/src/Billing.csproj": '<Project Sdk="Microsoft.NET.Sdk"></Project>',
+    "test/App.Tests/App.Tests.csproj": TEST_CSPROJ,
+    "test/App.Tests/OrderTests.cs": "public class OrderTests {}",
+  });
+  assert.deepEqual(
+    ctx.units.map((u) => `${u.dir} ${u.ecosystem.id}`),
+    [". dotnet"],
+  );
+  const app = unitAt(ctx, ".");
+  assert.equal(app.language, "C#");
+  assert.deepEqual(app.backend, ["ASP.NET Core", "ABP Framework", "Entity Framework Core"]);
+  assert.equal(app.tooling?.test, "dotnet test (native)");
+  assert.equal(app.tooling.coverage, "coverlet.collector");
+  assert.equal(app.ecosystem.isTestFile(ctx.repo, "test/App.Tests/OrderTests.cs"), true);
+  assert.equal(app.ecosystem.isTestFile(ctx.repo, "src/App.Web/Order.cs"), false);
+  assert.equal(ctx.layout.kind, "single");
+});
+
+test("a package.json with scripts next to a .NET project stays its own unit", () => {
+  const ctx = contextOf({
+    "App.sln": "",
+    "src/App.Web/App.Web.csproj": WEB_CSPROJ,
+    "src/App.Web/package.json": { scripts: { build: "vite build" }, dependencies: { react: "19" } },
+  });
+  const standalone = contextOf({
+    "Api/Api.csproj": WEB_CSPROJ,
+    "Api/package.json": { dependencies: { "@abp/core": "5" } },
+  });
+  assert.deepEqual(
+    standalone.units.map((u) => `${u.dir} ${u.ecosystem.id}`),
+    ["Api dotnet"],
+  );
+  assert.deepEqual(
+    ctx.units.map((u) => `${u.dir} ${u.ecosystem.id}`),
+    [". dotnet", "src/App.Web node"],
+  );
+  assert.equal(ctx.layout.kind, "multi-project");
+});
+
+test("a repository without a recognised manifest reports an unknown stack instead of guessing", () => {
+  const ctx = contextOf({ "README.md": DOC, "main.zig": "pub fn main() void {}" });
+  assert.equal(ctx.layout.kind, "unknown");
+  assert.equal(find(runStep(stackStep, ctx), "Repository").detail, "Unknown stack and layout: no manifest recognised");
 });

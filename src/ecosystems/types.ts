@@ -1,6 +1,6 @@
 import type { Repository } from "../repository/repository.ts";
 
-export type EcosystemId = "node" | "python" | "go" | "rust" | "ruby" | "php" | "jvm" | "dart" | "swift";
+export type EcosystemId = "node" | "python" | "go" | "rust" | "ruby" | "php" | "dotnet" | "jvm" | "dart" | "swift";
 
 /** Feedback loops an agent needs to verify its own work. */
 export const CAPABILITIES = ["lint", "typecheck", "test", "format"] as const;
@@ -44,8 +44,10 @@ export interface ToolingSupport {
 /** Everything the audit knows about one language ecosystem. Add a new one by implementing this. */
 export interface Ecosystem {
   readonly id: EcosystemId;
-  /** Files whose presence makes a directory a project unit of this ecosystem. */
+  /** Files whose presence makes a directory a project unit of this ecosystem; "*.ext" matches by extension. */
   readonly manifests: readonly string[];
+  /** Manifests below a unit of this ecosystem belong to it (a .NET solution builds the projects beneath it). */
+  readonly nestsUnits?: boolean;
   readManifest(repo: Repository, dir: string): Manifest;
   languageOf(repo: Repository, manifest: Manifest): string;
   frameworksOf(repo: Repository, manifest: Manifest): Frameworks;

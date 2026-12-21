@@ -1,3 +1,4 @@
+import { dotnet } from "./dotnet.ts";
 import { go } from "./go.ts";
 import { node } from "./node.ts";
 import { php } from "./php.ts";
@@ -15,10 +16,13 @@ export const ECOSYSTEMS: readonly Ecosystem[] = [
   rust,
   ruby,
   php,
+  dotnet,
   detectedOnly("jvm", ["pom.xml", "build.gradle", "build.gradle.kts"], "Java/Kotlin"),
   detectedOnly("dart", ["pubspec.yaml"], "Dart"),
   detectedOnly("swift", ["Package.swift"], "Swift"),
 ];
 
 export const ecosystemForManifest = (fileName: string): Ecosystem | null =>
-  ECOSYSTEMS.find((e) => e.manifests.includes(fileName)) ?? null;
+  ECOSYSTEMS.find((e) =>
+    e.manifests.some((m) => (m.startsWith("*.") ? fileName.endsWith(m.slice(1)) : m === fileName)),
+  ) ?? null;

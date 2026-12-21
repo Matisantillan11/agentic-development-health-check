@@ -65,12 +65,12 @@ agentic-development-health-check --help
 ## How it reads a repository
 
 - **Files**: inside a git repo, the project is exactly what git sees (`git ls-files --cached --others --exclude-standard`), so every `.gitignore` is respected. Directories with their own `.git` (nested repos, submodules, worktrees) are skipped.
-- **Project units**: every directory with a manifest (`package.json`, `pyproject.toml`, `requirements.txt`, `go.mod`, `Cargo.toml`, `Gemfile`, `composer.json`, ...) is a unit with its own ecosystem, dependencies, frameworks and tooling. A `package.json` without dependencies is an _orchestrator_: its scripts count, but it is not audited as code.
+- **Project units**: every directory with a manifest (`package.json`, `pyproject.toml`, `requirements.txt`, `go.mod`, `Cargo.toml`, `Gemfile`, `composer.json`, `*.sln`, `*.csproj`, ...) is a unit with its own ecosystem, dependencies, frameworks and tooling. A `package.json` without dependencies is an _orchestrator_: its scripts count, but it is not audited as code. A .NET solution owns every project beneath it, and a `package.json` without scripts inside another stack's unit (client libraries, `wwwroot/`) is not a unit. Without any recognised manifest, stack and layout are reported as _Unknown_ rather than guessed.
 - **Layout**: monorepo when a workspace tool exists (pnpm/npm/yarn/uv/Cargo/Go workspaces, Turborepo, Nx, Lerna, Rush); multi-project when there are 2+ code units without one; otherwise single.
 - **Config cascade**: tool configs are looked up in the unit and its ancestors, including embedded configs (`[tool.ruff]`, `"prettier"` in package.json).
-- **Feedback loops**: commands declared in the unit's scripts always count. Shared sources (CI, Makefile/justfile/Taskfile, lefthook/pre-commit/husky, parent scripts) count only when the unit has that tool configured. Go and Rust have native loops.
+- **Feedback loops**: commands declared in the unit's scripts always count. Shared sources (CI, Makefile/justfile/Taskfile, lefthook/pre-commit/husky, parent scripts) count only when the unit has that tool configured. Go, Rust and .NET have native loops.
 - **Per-unit checks** aggregate as: all units pass ✅, some ⚠️, none ❌, with the result of each unit listed.
-- **Ecosystems** with tooling checks: Node, Python, Go, Rust, Ruby, PHP. JVM, Dart and Swift are detected but not evaluated yet.
+- **Ecosystems** with tooling checks: Node, Python, Go, Rust, Ruby, PHP, .NET. JVM, Dart and Swift are detected but not evaluated yet.
 
 ## What it checks
 
