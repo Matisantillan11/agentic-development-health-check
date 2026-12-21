@@ -70,7 +70,7 @@ agentic-development-health-check --help
 - **Config cascade**: tool configs are looked up in the unit and its ancestors, including embedded configs (`[tool.ruff]`, `"prettier"` in package.json).
 - **Feedback loops**: commands declared in the unit's scripts always count. Shared sources (CI, Makefile/justfile/Taskfile, lefthook/pre-commit/husky, parent scripts) count only when the unit has that tool configured. Go, Rust and .NET have native loops.
 - **Per-unit checks** aggregate as: all units pass ✅, some ⚠️, none ❌, with the result of each unit listed.
-- **Ecosystems** with tooling checks: Node, Python, Go, Rust, Ruby, PHP, .NET. JVM, Dart and Swift are detected but not evaluated yet.
+- **Ecosystems** with tooling checks: Node, Python, Go, Rust, Ruby, PHP (Laravel, Lumen, Symfony, Livewire; Larastan/PHPStan, Pint, `artisan test`), .NET. JVM, Dart and Swift are detected but not evaluated yet.
 
 ## What it checks
 

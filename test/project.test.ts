@@ -181,3 +181,65 @@ test("a repository without a recognised manifest reports an unknown stack instea
   assert.equal(ctx.layout.kind, "unknown");
   assert.equal(find(runStep(stackStep, ctx), "Repository").detail, "Unknown stack and layout: no manifest recognised");
 });
+
+const LARAVEL_COMPOSER = {
+  name: "laravel/laravel",
+  require: { php: "^8.2", "laravel/framework": "^12.0", "livewire/livewire": "^3.0" },
+  "require-dev": { "larastan/larastan": "^3.0", "laravel/pint": "^1.13", "phpunit/phpunit": "^11.0" },
+  scripts: { test: ["@php artisan config:clear --ansi", "@php artisan test"] },
+};
+
+test("a Laravel app's Vite asset pipeline is part of the app, not a JavaScript project", () => {
+  const ctx = contextOf({
+    "composer.json": LARAVEL_COMPOSER,
+    "package.json": {
+      scripts: { dev: "vite", build: "vite build" },
+      devDependencies: { axios: "1", "laravel-vite-plugin": "1", vite: "6" },
+    },
+  });
+  assert.deepEqual(
+    ctx.units.map((u) => `${u.dir} ${u.ecosystem.id}`),
+    [". php"],
+  );
+});
+
+test("a Laravel app with its Vite frontend in the same folder is a single project with two stacks", () => {
+  const ctx = contextOf({
+    "composer.json": LARAVEL_COMPOSER,
+    "composer.lock": "{}",
+    "package.json": {
+      scripts: { build: "vite build" },
+      dependencies: { "@inertiajs/vue3": "2", vue: "3" },
+      devDependencies: { "laravel-vite-plugin": "1", vite: "6", tailwindcss: "4" },
+    },
+    "package-lock.json": "{}",
+    "app/Models/User.php": "<?php",
+    "tests/Feature/ExampleTest.php": "<?php",
+  });
+  assert.equal(ctx.layout.kind, "single");
+  assert.deepEqual(unitAt(ctx, ".").frontend, ["Vue"]);
+  const app = ctx.units.find((u) => u.ecosystem.id === "php");
+  assert.ok(app);
+  assert.equal(app.language, "PHP");
+  assert.deepEqual(app.backend, ["Laravel"]);
+  assert.deepEqual(app.frontend, ["Livewire"]);
+  assert.equal(app.packageManager, "composer");
+  assert.equal(app.tooling?.lint, "larastan/larastan");
+  assert.equal(app.tooling.typecheck, "larastan/larastan");
+  assert.equal(app.tooling.format, "laravel/pint");
+  assert.equal(app.loops?.test, "composer.json");
+  assert.equal(app.ecosystem.isTestFile(ctx.repo, "tests/Feature/ExampleTest.php"), true);
+});
+
+test("plain PHP projects get no framework and stay unverified without tools", () => {
+  const ctx = contextOf({ "composer.json": { require: { php: "^8.2", "lumen/other": "1" } }, "src/App.php": "<?php" });
+  const app = unitAt(ctx, ".");
+  assert.deepEqual([...app.backend, ...app.frontend], []);
+  assert.equal(app.tooling?.lint, null);
+  assert.equal(app.tooling.test, null);
+  assert.equal(app.loops?.test, null);
+  assert.deepEqual(
+    unitAt(contextOf({ "composer.json": { require: { "laravel/lumen-framework": "^10" } } }), ".").backend,
+    ["Lumen"],
+  );
+});

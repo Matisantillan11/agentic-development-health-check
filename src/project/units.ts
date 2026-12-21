@@ -1,7 +1,7 @@
 import { ecosystemForManifest } from "../ecosystems/index.ts";
 import type { Ecosystem, Frameworks, Manifest, Tooling } from "../ecosystems/types.ts";
 import type { Repository } from "../repository/repository.ts";
-import { basename, compareNames, dirname, isInside, join } from "../repository/paths.ts";
+import { basename, compareNames, dirname, isInside } from "../repository/paths.ts";
 import { detectLoops, type Loops } from "./loops.ts";
 
 /** A directory holding a manifest of one ecosystem. One directory can host several units. */
@@ -42,6 +42,7 @@ const PACKAGE_MANAGERS: Record<string, string> = {
   "poetry.lock": "poetry",
   "Pipfile.lock": "pipenv",
   "pdm.lock": "pdm",
+  "composer.lock": "composer",
 };
 
 export function discoverUnits(repo: Repository): Unit[] {
@@ -71,11 +72,18 @@ function findManifests(repo: Repository): { dir: string; ecosystem: Ecosystem }[
     .sort((a, b) => compareNames(a.dir, b.dir) || compareNames(a.ecosystem.id, b.ecosystem.id));
 }
 
-/** A package.json with dependencies but no scripts only pulls client libraries for its host project (ABP, Django, Rails). */
+// Backend frameworks' asset bundler plugins: the package.json only builds the host app's CSS/JS.
+const ASSET_BUNDLERS = ["laravel-vite-plugin", "laravel-mix", "@symfony/webpack-encore"];
+
+/**
+ * A package.json that only serves its host project: it pulls client libraries without scripts (ABP, Django, Rails),
+ * or it runs a backend framework's asset bundler without any frontend framework (Laravel Vite, Symfony Encore).
+ */
 function isAssetManifest(repo: Repository, { dir, ecosystem }: { dir: string; ecosystem: Ecosystem }): boolean {
   if (ecosystem.id !== "node") return false;
-  const pkg = repo.readJson(join(dir, "package.json")) as { scripts?: object; dependencies?: object } | null;
-  return Boolean(pkg?.dependencies) && !Object.keys(pkg?.scripts ?? {}).length;
+  const manifest = ecosystem.readManifest(repo, dir);
+  if (!Object.keys(manifest.scripts).length) return manifest.deps.size > 0;
+  return ASSET_BUNDLERS.some((d) => manifest.deps.has(d)) && !ecosystem.frameworksOf(repo, manifest).frontend.length;
 }
 
 function createUnit(repo: Repository, dir: string, ecosystem: Ecosystem): Unit {

@@ -6,7 +6,7 @@ export interface Layout {
   kind: "monorepo" | "multi-project" | "single" | "unknown";
   /** Workspace tools found (pnpm workspaces, Turborepo, ...). */
   tools: string[];
-  /** Number of code units (orchestrators excluded). */
+  /** Number of folders holding code units (orchestrators excluded); one folder with two stacks is one project. */
   units: number;
 }
 
@@ -31,7 +31,7 @@ function workspaceTools(repo: Repository): string[] {
 /** Unknown without units, monorepo when a workspace tool exists, multi-project with 2+ code units without one, otherwise single. */
 export function detectLayout(repo: Repository, units: readonly Unit[]): Layout {
   const tools = workspaceTools(repo);
-  const code = units.filter((u) => !u.orchestrator).length;
+  const code = new Set(units.filter((u) => !u.orchestrator).map((u) => u.dir)).size;
   const kind = !units.length ? "unknown" : tools.length ? "monorepo" : code > 1 ? "multi-project" : "single";
   return { kind, tools, units: code };
 }

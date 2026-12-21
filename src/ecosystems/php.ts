@@ -1,6 +1,6 @@
 import type { Repository } from "../repository/repository.ts";
 import { join } from "../repository/paths.ts";
-import { firstDep, lockfileIn, pickFrameworks, testFileMatching } from "./shared.ts";
+import { firstDep, lockfileIn, pickFrameworks, testFileMatching, type FrameworkCatalog } from "./shared.ts";
 import type { Ecosystem } from "./types.ts";
 
 interface ComposerJson {
@@ -10,7 +10,16 @@ interface ComposerJson {
   scripts?: Record<string, string | string[]>;
 }
 
-const FRAMEWORKS = { backend: { "laravel/framework": "Laravel", "symfony/framework-bundle": "Symfony" } };
+const FRAMEWORKS: FrameworkCatalog = {
+  backend: {
+    "laravel/framework": "Laravel",
+    "laravel/lumen-framework": "Lumen",
+    "symfony/framework-bundle": "Symfony",
+  },
+  frontend: { "livewire/livewire": "Livewire" },
+};
+// Larastan is PHPStan with Laravel rules; it also runs as the type checker.
+const ANALYSER_DEPS = ["phpstan/phpstan", "larastan/larastan", "nunomaduro/larastan", "vimeo/psalm"];
 const ANALYSERS = ["phpstan.neon", "phpstan.neon.dist", "psalm.xml"];
 const PHPUNIT = ["phpunit.xml", "phpunit.xml.dist"];
 
@@ -42,7 +51,7 @@ export const php: Ecosystem = {
     loops: {
       lint: /\b(?:phpstan|psalm|phpcs)\b/,
       typecheck: /\b(?:phpstan|psalm)\b/,
-      test: /\b(?:phpunit|pest)\b/,
+      test: /\b(?:phpunit|pest)\b|\bartisan\s+test\b/,
       format: /\b(?:php-cs-fixer|pint)\b/,
     },
     detect(repo, manifest) {
@@ -51,11 +60,11 @@ export const php: Ecosystem = {
       return {
         lint:
           up([...ANALYSERS, "phpcs.xml", "phpcs.xml.dist"]) ??
-          firstDep(manifest, "phpstan/phpstan", "squizlabs/php_codesniffer"),
+          firstDep(manifest, ...ANALYSER_DEPS, "squizlabs/php_codesniffer"),
         format:
           up([".php-cs-fixer.php", ".php-cs-fixer.dist.php", "pint.json"]) ??
           firstDep(manifest, "friendsofphp/php-cs-fixer", "laravel/pint"),
-        typecheck: up(ANALYSERS),
+        typecheck: up(ANALYSERS) ?? firstDep(manifest, ...ANALYSER_DEPS),
         test: phpunit ?? firstDep(manifest, "phpunit/phpunit", "pestphp/pest"),
         coverage: phpunit && repo.read(phpunit).includes("<coverage") ? "phpunit coverage" : null,
         strict: null,
