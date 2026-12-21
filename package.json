@@ -1,6 +1,6 @@
 {
   "name": "@matisantillan11/agentic-development-health-check",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Deterministic project health audit focused on making codebases agentic-development first.",
   "type": "module",
   "bin": {
